@@ -6,19 +6,14 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      apply_prd:
-        description: Apply prd
-        type: boolean
-        default: false
 
 permissions:
   contents: read
   id-token: write
+  issues: write # prd approval issue
 
 jobs:
   terraform:
     uses: ${workflow_repo}/.github/workflows/terraform.yml@${workflow_ref}
     with:
       envs: '${jsonencode(envs)}'
-      apply_prd: $${{ inputs.apply_prd == true }}

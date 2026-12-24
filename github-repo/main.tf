@@ -3,6 +3,7 @@ resource "github_repository" "this" {
   description = var.description
   visibility  = var.visibility
   auto_init   = true
+  has_issues  = true # prd approvals are GitHub issues
 
   # terraform destroy archives the repo instead of deleting it
   archive_on_destroy = true
