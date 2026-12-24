@@ -46,6 +46,7 @@ resource "terraform_data" "workflow_wait_for" {
   input = var.workflow_wait_for
 }
 
+# The caller is generated, so Terraform keeps it up to date
 resource "github_repository_file" "workflow" {
   for_each = local.workflow_callers
 
@@ -55,10 +56,6 @@ resource "github_repository_file" "workflow" {
   content             = each.value
   commit_message      = "Add ${each.key}"
   overwrite_on_create = true
-
-  lifecycle {
-    ignore_changes = [content]
-  }
 
   depends_on = [
     github_repository_file.seed,

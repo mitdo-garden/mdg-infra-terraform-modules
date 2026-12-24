@@ -6,6 +6,17 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      destroy:
+        description: Destroy (none = normal plan and apply)
+        type: choice
+        default: none
+        options:
+          - none
+%{ for e in envs ~}
+          - ${e}
+%{ endfor ~}
+          - all
 
 permissions:
   contents: read
@@ -17,5 +28,6 @@ jobs:
     uses: ${workflow_repo}/.github/workflows/terraform.yml@${workflow_ref}
     with:
       envs: '${jsonencode(envs)}'
+      destroy: $${{ inputs.destroy != 'none' && inputs.destroy || '' }}
     secrets:
       modules_ssh_key: $${{ secrets.MODULES_SSH_KEY }}
