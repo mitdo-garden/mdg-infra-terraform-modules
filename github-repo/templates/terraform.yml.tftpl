@@ -17,3 +17,5 @@ jobs:
     uses: ${workflow_repo}/.github/workflows/terraform.yml@${workflow_ref}
     with:
       envs: '${jsonencode(envs)}'
+    secrets:
+      modules_ssh_key: $${{ secrets.MODULES_SSH_KEY }}
