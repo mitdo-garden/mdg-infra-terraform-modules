@@ -29,6 +29,12 @@ variable "port" {
   default     = null
 }
 
+variable "health_check" {
+  type        = string
+  description = "Path that returns 200 when the app is healthy. Used only with a port."
+  default     = "/health"
+}
+
 variable "cpu" {
   type        = number
   description = "CPU units, 1024 = 1 vCPU. Fargate accepts only certain cpu and memory pairs."
