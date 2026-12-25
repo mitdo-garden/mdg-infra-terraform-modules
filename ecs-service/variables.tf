@@ -1,0 +1,65 @@
+variable "service" {
+  type        = string
+  description = "Service name, e.g. order-service"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{1,39}$", var.service)) && var.service != "common"
+    error_message = "service must be 2-40 lowercase letters, digits or hyphens, start with a letter, and not be \"common\"."
+  }
+}
+
+variable "env" {
+  type        = string
+  description = "dev or prd"
+
+  validation {
+    condition     = contains(["dev", "prd"], var.env)
+    error_message = "env must be dev or prd."
+  }
+}
+
+variable "image" {
+  type        = string
+  description = "Full image address with its version tag"
+}
+
+variable "port" {
+  type        = number
+  description = "Port the app listens on. Leave out for a worker."
+  default     = null
+}
+
+variable "cpu" {
+  type        = number
+  description = "CPU units, 1024 = 1 vCPU. Fargate accepts only certain cpu and memory pairs."
+  default     = 256
+}
+
+variable "memory" {
+  type        = number
+  description = "Memory in MB"
+  default     = 512
+}
+
+variable "replicas" {
+  type        = number
+  description = "Number of tasks to keep running"
+  default     = 1
+}
+
+variable "environment" {
+  type        = map(string)
+  description = "Environment variables for the app"
+  default     = {}
+}
+
+variable "secrets" {
+  type        = list(string)
+  description = "Secret names, read from /mdg/<service>/<env>/<name> in Parameter Store"
+  default     = []
+}
+
+variable "log_retention_days" {
+  type    = number
+  default = 30
+}
