@@ -35,6 +35,12 @@ variable "health_check" {
   default     = "/health"
 }
 
+variable "container_health_check" {
+  type        = string
+  description = "Command run inside the container every 30 seconds; it must exit 0 when the app is healthy. ECS replaces the task after 3 failures."
+  default     = null
+}
+
 variable "cpu" {
   type        = number
   description = "CPU units, 1024 = 1 vCPU. Fargate accepts only certain cpu and memory pairs."

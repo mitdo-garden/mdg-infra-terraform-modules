@@ -159,6 +159,14 @@ resource "aws_ecs_task_definition" "this" {
     environment  = [for k, v in var.environment : { name = k, value = v }]
     secrets      = [for s in var.secrets : { name = s, valueFrom = "${local.secrets_path}/${s}" }]
 
+    healthCheck = var.container_health_check == null ? null : {
+      command     = ["CMD-SHELL", var.container_health_check]
+      interval    = 30
+      timeout     = 5
+      retries     = 3
+      startPeriod = 60 # failures while the app starts do not count
+    }
+
     logConfiguration = {
       logDriver = "awslogs"
       options = {
