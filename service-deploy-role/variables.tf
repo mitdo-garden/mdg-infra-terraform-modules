@@ -8,6 +8,12 @@ variable "github_owner" {
   default = "mitdo-garden"
 }
 
+variable "github_owner_id" {
+  type        = string
+  description = "Numeric ID of the GitHub organization"
+  default     = "346902641"
+}
+
 variable "workflow" {
   type        = string
   description = "The only workflow that may use the role, and its version"

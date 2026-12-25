@@ -1,6 +1,7 @@
 # Role the pipeline uses to deploy one service to one env. It can manage only what belongs to that service.
 # When a module for a new AWS service is added, allow it here and in task-boundary.
 # The repo must put "repository" and "job_workflow_ref" in its OIDC subject.
+# GitHub then sends repo:<owner>@<owner id>/<repo>@<repo id>:job_workflow_ref:<workflow>.
 terraform {
   required_providers {
     aws = {
@@ -30,7 +31,7 @@ module "role" {
 
   name              = "${local.name}-deploy"
   oidc_provider_arn = data.aws_iam_openid_connect_provider.github.arn
-  subject           = "repository:${var.github_owner}/${var.service}:job_workflow_ref:${var.github_owner}/${var.workflow}"
+  subject           = "repo:${var.github_owner}@${var.github_owner_id}/${var.service}@*:job_workflow_ref:${var.github_owner}/${var.workflow}"
 
   policy = jsonencode({
     Version = "2012-10-17"

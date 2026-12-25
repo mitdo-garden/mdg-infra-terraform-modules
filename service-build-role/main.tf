@@ -1,5 +1,6 @@
 # Role the pipeline uses in the shared account, for one service: push its images, keep its Terraform state.
 # The repo must put "repository" and "job_workflow_ref" in its OIDC subject.
+# GitHub then sends repo:<owner>@<owner id>/<repo>@<repo id>:job_workflow_ref:<workflow>.
 terraform {
   required_providers {
     aws = {
@@ -19,7 +20,7 @@ module "role" {
 
   name              = "mdg-${var.service}-build"
   oidc_provider_arn = data.aws_iam_openid_connect_provider.github.arn
-  subject           = "repository:${var.github_owner}/${var.service}:job_workflow_ref:${var.github_owner}/${var.workflow}"
+  subject           = "repo:${var.github_owner}@${var.github_owner_id}/${var.service}@*:job_workflow_ref:${var.github_owner}/${var.workflow}"
 
   policy = jsonencode({
     Version = "2012-10-17"
