@@ -16,4 +16,11 @@ variable "subject" {
 variable "policy_arn" {
   type        = string
   description = "Managed policy to attach to the role"
+  default     = null
+}
+
+variable "policy" {
+  type        = string
+  description = "The role's own IAM policy as JSON"
+  default     = null
 }
