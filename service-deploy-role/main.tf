@@ -47,6 +47,40 @@ module "role" {
         ]
       },
 
+      # Signing keys. A new key's own policy (kms-signing-key) lets this role manage it
+      {
+        Sid      = "CreateKmsKeys"
+        Effect   = "Allow"
+        Action   = ["kms:CreateKey", "kms:ListAliases"]
+        Resource = "*"
+      },
+      {
+        Sid      = "OwnKmsAliases"
+        Effect   = "Allow"
+        Action   = ["kms:CreateAlias", "kms:DeleteAlias", "kms:UpdateAlias"]
+        Resource = "arn:aws:kms:*:${local.account}:alias/${local.name}-*"
+      },
+
+      # Its secrets in Parameter Store (service-secrets)
+      {
+        Sid    = "OwnSecrets"
+        Effect = "Allow"
+        Action = [
+          "ssm:AddTagsToResource",
+          "ssm:DeleteParameter",
+          "ssm:GetParameter",
+          "ssm:GetParameters",
+          "ssm:GetParametersByPath",
+          "ssm:ListTagsForResource",
+          "ssm:PutParameter",
+          "ssm:RemoveTagsFromResource",
+        ]
+        Resource = [
+          "arn:aws:ssm:*:${local.account}:parameter/mdg/${var.service}/${var.env}",
+          "arn:aws:ssm:*:${local.account}:parameter/mdg/${var.service}/${var.env}/*",
+        ]
+      },
+
       # The platform creates the task role; the pipeline only changes its permissions
       {
         Sid    = "ReadOwnRoles"
@@ -196,6 +230,7 @@ module "role" {
           "ecs:RegisterTaskDefinition",
           "elasticloadbalancing:Describe*",
           "logs:DescribeLogGroups",
+          "ssm:DescribeParameters",
         ]
         Resource = "*"
       },

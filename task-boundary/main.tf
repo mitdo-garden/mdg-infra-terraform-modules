@@ -48,6 +48,12 @@ resource "aws_iam_policy" "this" {
         ]
         Resource = ["arn:aws:sqs:*:${local.account}:${local.prefix}*"]
       },
+      {
+        Sid      = "KMS" # key ARNs have no names; the policy of each key (kms-signing-key) lets in only its own service
+        Effect   = "Allow"
+        Action   = ["kms:Sign", "kms:GetPublicKey"]
+        Resource = ["arn:aws:kms:*:${local.account}:key/*"]
+      },
     ]
   })
 }
