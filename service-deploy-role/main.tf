@@ -105,7 +105,7 @@ module "role" {
           "ecs:UpdateService",
         ]
         Resource = [
-          "arn:aws:ecs:*:${local.account}:service/mdg-${var.env}-mitdo-cluster/${var.service}",
+          "arn:aws:ecs:*:${local.account}:service/mdg-${var.env}-*-cluster/${var.service}", # its own service, in any cluster of the env,
           "arn:aws:ecs:*:${local.account}:task-definition/${local.name}:*",
         ]
       },

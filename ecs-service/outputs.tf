@@ -1,3 +1,7 @@
+output "cluster_arn" {
+  value = aws_ecs_service.this.cluster
+}
+
 output "service_name" {
   value = aws_ecs_service.this.name
 }

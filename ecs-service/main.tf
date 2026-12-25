@@ -16,7 +16,7 @@ data "aws_caller_identity" "this" {}
 # Published by mdg-infra-core
 data "aws_ssm_parameter" "common" {
   for_each = toset(concat(
-    ["vpc/vpc_id", "vpc/private_subnet_ids", "ecs/cluster_arn"],
+    ["vpc/vpc_id", "vpc/private_subnet_ids", local.cluster],
     local.http ? ["alb/listener_arn", "alb/security_group_id"] : [],
   ))
 
@@ -28,9 +28,11 @@ data "aws_iam_role" "task" {
 }
 
 locals {
-  name   = "mdg-${var.env}-${var.service}"
-  http   = var.port != null
-  common = { for k, p in data.aws_ssm_parameter.common : k => p.insecure_value }
+  name = "mdg-${var.env}-${var.service}"
+  http = var.port != null
+
+  cluster = "ecs/clusters/${var.cluster}"
+  common  = { for k, p in data.aws_ssm_parameter.common : k => p.insecure_value }
 
   secrets_path = "arn:aws:ssm:${data.aws_region.this.name}:${data.aws_caller_identity.this.account_id}:parameter/mdg/${var.service}/${var.env}"
 }
@@ -180,7 +182,7 @@ resource "aws_ecs_task_definition" "this" {
 
 resource "aws_ecs_service" "this" {
   name            = var.service
-  cluster         = local.common["ecs/cluster_arn"]
+  cluster         = local.common[local.cluster]
   task_definition = aws_ecs_task_definition.this.arn
   desired_count   = var.replicas
 

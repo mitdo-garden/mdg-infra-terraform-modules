@@ -18,6 +18,17 @@ variable "env" {
   }
 }
 
+variable "cluster" {
+  type        = string
+  description = "Short name of the cluster: mdg-<env>-<cluster>-cluster. Must be listed in clusters.yaml of mdg-infra-core."
+  default     = "mitdo"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]*$", var.cluster))
+    error_message = "cluster must be a short name such as mitdo."
+  }
+}
+
 variable "image" {
   type        = string
   description = "Full image address with its version tag"
