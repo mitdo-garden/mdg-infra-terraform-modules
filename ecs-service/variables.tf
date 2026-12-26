@@ -46,6 +46,17 @@ variable "health_check" {
   default     = "/health"
 }
 
+variable "public_paths" {
+  type        = list(string)
+  description = "Paths open to the internet, e.g. [\"/auth*\"]. Used only with a port; the env needs a public load balancer."
+  default     = []
+
+  validation {
+    condition     = length(var.public_paths) <= 5 && alltrue([for p in var.public_paths : can(regex("^/[A-Za-z0-9]", p))])
+    error_message = "public_paths takes at most 5 paths. Each starts with / and a letter or digit, e.g. /auth*."
+  }
+}
+
 variable "container_health_check" {
   type        = string
   description = "Command run inside the container every 30 seconds; it must exit 0 when the app is healthy. ECS replaces the task after 3 failures."

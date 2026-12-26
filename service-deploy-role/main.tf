@@ -161,7 +161,7 @@ module "role" {
         ]
       },
 
-      # Route from the env's load balancer
+      # Routes from the env's load balancers
       {
         Sid    = "LoadBalancerRoute"
         Effect = "Allow"
@@ -180,6 +180,8 @@ module "role" {
           "${local.elb}:targetgroup/${substr(local.name, 0, 25)}-*/*", # same name as in ecs-service
           "${local.elb}:listener/app/mdg-${var.env}/*",
           "${local.elb}:listener-rule/app/mdg-${var.env}/*",
+          "${local.elb}:listener/app/mdg-${var.env}-public/*",
+          "${local.elb}:listener-rule/app/mdg-${var.env}-public/*",
         ]
       },
 
