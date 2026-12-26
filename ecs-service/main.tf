@@ -1,6 +1,6 @@
 # One Fargate service: task definition, ECS service, logs, security group and execution role.
-# With a port it is also reachable at http://<service>.<env domain> through the env's load balancer.
-# With public_paths, those paths are also served on the internet by the env's public load balancer.
+# With a port and public_paths, those paths are served on the internet by the env's public load balancer.
+# Without public_paths nothing can call the service.
 # The task role mdg-<env>-<service>-task must already exist (task-role module).
 terraform {
   required_providers {
@@ -18,7 +18,6 @@ data "aws_caller_identity" "this" {}
 data "aws_ssm_parameter" "common" {
   for_each = toset(concat(
     ["vpc/vpc_id", "vpc/private_subnet_ids", local.cluster],
-    local.http ? ["alb/listener_arn", "alb/security_group_id"] : [],
     local.public ? ["public_alb/listener_arn", "public_alb/security_group_id"] : [],
   ))
 
@@ -31,9 +30,8 @@ data "aws_iam_role" "task" {
 
 locals {
   name = "mdg-${var.env}-${var.service}"
-  http = var.port != null
 
-  public = local.http && length(var.public_paths) > 0
+  public = var.port != null && length(var.public_paths) > 0
 
   cluster = "ecs/clusters/${var.cluster}"
   common  = { for k, p in data.aws_ssm_parameter.common : k => p.insecure_value }
@@ -93,17 +91,14 @@ resource "aws_security_group" "this" {
   vpc_id      = local.common["vpc/vpc_id"]
 
   dynamic "ingress" {
-    for_each = local.http ? [var.port] : []
+    for_each = local.public ? [var.port] : []
 
     content {
-      description = "App port, from the load balancer"
-      from_port   = ingress.value
-      to_port     = ingress.value
-      protocol    = "tcp"
-      security_groups = concat(
-        [local.common["alb/security_group_id"]],
-        local.public ? [local.common["public_alb/security_group_id"]] : [],
-      )
+      description     = "App port, from the load balancer"
+      from_port       = ingress.value
+      to_port         = ingress.value
+      protocol        = "tcp"
+      security_groups = [local.common["public_alb/security_group_id"]]
     }
   }
 
@@ -117,44 +112,10 @@ resource "aws_security_group" "this" {
   tags = { Name = local.name }
 }
 
-resource "aws_lb_target_group" "this" {
-  count = local.http ? 1 : 0
-
-  # names are limited to 32 characters, so long ones are cut and made unique
-  name        = "${substr(local.name, 0, 25)}-${substr(md5(local.name), 0, 6)}"
-  vpc_id      = local.common["vpc/vpc_id"]
-  target_type = "ip"
-  protocol    = "HTTP"
-  port        = 80 # placeholder: ECS registers each task with the app's port
-
-  deregistration_delay = 30
-
-  health_check {
-    path = var.health_check
-  }
-}
-
-resource "aws_lb_listener_rule" "this" {
-  count = local.http ? 1 : 0
-
-  listener_arn = local.common["alb/listener_arn"]
-
-  action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.this[0].arn
-  }
-
-  condition {
-    host_header {
-      values = ["${var.service}.*"]
-    }
-  }
-}
-
-# A target group works with one load balancer only, so the public one needs its own
 resource "aws_lb_target_group" "public" {
   count = local.public ? 1 : 0
 
+  # names are limited to 32 characters, so long ones are cut and made unique
   name        = "${substr(local.name, 0, 25)}-${substr(md5("${local.name}-public"), 0, 6)}"
   vpc_id      = local.common["vpc/vpc_id"]
   target_type = "ip"
@@ -239,7 +200,7 @@ resource "aws_ecs_service" "this" {
   }
 
   dynamic "load_balancer" {
-    for_each = concat(aws_lb_target_group.this, aws_lb_target_group.public)
+    for_each = aws_lb_target_group.public
 
     content {
       target_group_arn = load_balancer.value.arn
@@ -249,7 +210,7 @@ resource "aws_ecs_service" "this" {
   }
 
   # time for the app to start before failed health checks count
-  health_check_grace_period_seconds = local.http ? 60 : null
+  health_check_grace_period_seconds = local.public ? 60 : null
 
   # a deploy that cannot start goes back to the previous version
   deployment_circuit_breaker {
@@ -260,7 +221,6 @@ resource "aws_ecs_service" "this" {
   depends_on = [
     aws_iam_role_policy_attachment.execution,
     aws_iam_role_policy.secrets,
-    aws_lb_listener_rule.this, # the target group must be in use by the load balancer first
-    aws_lb_listener_rule.public,
+    aws_lb_listener_rule.public, # the target group must be in use by the load balancer first
   ]
 }

@@ -42,7 +42,7 @@ variable "port" {
 
 variable "health_check" {
   type        = string
-  description = "Path that returns 200 when the app is healthy. Used only with a port."
+  description = "Path that returns 200 when the app is healthy. Used only with public_paths."
   default     = "/health"
 }
 
