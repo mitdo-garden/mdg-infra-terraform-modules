@@ -21,3 +21,8 @@ variable "domain" {
   type        = string
   description = "Public host name, e.g. api.mitdo.cloud"
 }
+
+variable "alias_name" {
+  type        = string
+  description = "Stable name of the load balancer, e.g. api.aws.mitdo.cloud. Its Route 53 zone (aws.mitdo.cloud) must exist in the same account."
+}

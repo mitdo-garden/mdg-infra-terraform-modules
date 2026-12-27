@@ -107,3 +107,23 @@ resource "aws_lb_listener" "https" {
     }
   }
 }
+
+# ------------------------------------------------------------------------------
+# Stable name. Always points to the current load balancer, so the CNAME of the domain never changes.
+# ------------------------------------------------------------------------------
+
+data "aws_route53_zone" "this" {
+  name = regex("^[^.]+[.](.+)$", var.alias_name)[0] # everything after the first dot
+}
+
+resource "aws_route53_record" "this" {
+  zone_id = data.aws_route53_zone.this.zone_id
+  name    = var.alias_name
+  type    = "A"
+
+  alias {
+    name                   = aws_lb.this.dns_name
+    zone_id                = aws_lb.this.zone_id
+    evaluate_target_health = false
+  }
+}

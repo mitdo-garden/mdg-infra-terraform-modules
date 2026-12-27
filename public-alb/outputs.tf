@@ -7,6 +7,6 @@ output "security_group_id" {
 }
 
 output "dns_name" {
-  description = "The domain's CNAME record must point here"
+  description = "AWS name of the load balancer. It changes when the load balancer is recreated: use alias_name for DNS."
   value       = aws_lb.this.dns_name
 }
