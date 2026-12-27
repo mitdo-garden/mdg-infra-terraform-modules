@@ -17,7 +17,7 @@ variable "github_owner_id" {
 variable "workflow" {
   type        = string
   description = "The only workflow that may use the role, and its version"
-  default     = "mdg-github-workflow-central/.github/workflows/deploy-service.yml@refs/tags/v1"
+  default     = "mdg-github-workflow-central/.github/workflows/deploy-ecs-service.yml@refs/tags/v1"
 }
 
 variable "env" {
