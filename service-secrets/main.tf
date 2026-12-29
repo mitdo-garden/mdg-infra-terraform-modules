@@ -1,5 +1,5 @@
 # Copies the secrets of one service from the account where they are kept to the service's own account.
-# New secrets are first created there without a value. The deploy then stops until someone has entered it.
+# New secrets are first created there without a value. The apply then waits until someone has entered it.
 # ECS reads only the copies, so running services do not depend on the other account.
 # Raising the number of a secret copies its value again.
 # Values never enter Terraform's plan or state, or GitHub.
@@ -49,6 +49,7 @@ resource "terraform_data" "source" {
       SECRETS_PATH  = local.path
       SECRETS       = join(" ", sort(keys(var.secrets)))
       PLACEHOLDER   = local.placeholder
+      WAIT_MINUTES  = var.wait_minutes
     }
   }
 }
@@ -63,7 +64,7 @@ ephemeral "aws_ssm_parameter" "source" {
   lifecycle {
     postcondition {
       condition     = self.value != local.placeholder
-      error_message = "${each.key} has no value yet. Edit ${local.path}/${each.key} in Parameter Store of account ${var.source_account}, ${var.source_region}, then choose \"Re-run failed jobs\" in GitHub."
+      error_message = "${each.key} has no value yet. Edit ${local.path}/${each.key} in Parameter Store of account ${var.source_account}, ${var.source_region}, then run the deploy again."
     }
   }
 }

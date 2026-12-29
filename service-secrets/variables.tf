@@ -28,3 +28,14 @@ variable "source_region" {
   description = "Region where the values are kept"
   default     = "eu-central-1"
 }
+
+variable "wait_minutes" {
+  type        = number
+  description = "How long the apply waits for the values of new secrets. The pipeline's AWS login lasts 60 minutes, so stay well below."
+  default     = 30
+
+  validation {
+    condition     = var.wait_minutes >= 1 && var.wait_minutes <= 40 && floor(var.wait_minutes) == var.wait_minutes
+    error_message = "wait_minutes must be a whole number from 1 to 40."
+  }
+}
