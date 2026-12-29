@@ -89,14 +89,8 @@ variable "environment" {
 
 variable "secrets" {
   type        = list(string)
-  description = "Secret names. Each becomes an environment variable of the app"
+  description = "Secret names, read from /mdg/<service>/<env>/<name> in Parameter Store"
   default     = []
-}
-
-variable "secrets_arn" {
-  type        = string
-  description = "The secret in Secrets Manager with the values, also in another account. Null reads /mdg/<service>/<env>/<name> in Parameter Store"
-  default     = null
 }
 
 variable "log_retention_days" {
