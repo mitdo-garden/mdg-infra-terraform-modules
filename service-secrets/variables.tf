@@ -4,11 +4,11 @@ variable "name" {
 }
 
 variable "secrets" {
-  type        = map(number)
-  description = "Secret names, the same as under \"secrets\" in service.yaml, each with a number. Raise it to copy the value again."
+  type        = set(string)
+  description = "Secret names, the same as under \"secrets\" in service.yaml"
 
   validation {
-    condition     = length(var.secrets) > 0 && alltrue([for s in keys(var.secrets) : can(regex("^[A-Za-z_][A-Za-z0-9_]*$", s))])
+    condition     = length(var.secrets) > 0 && alltrue([for s in var.secrets : can(regex("^[A-Za-z_][A-Za-z0-9_]*$", s))])
     error_message = "Give at least one name, made of letters, digits and underscores."
   }
 }

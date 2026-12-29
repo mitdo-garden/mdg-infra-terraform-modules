@@ -37,6 +37,9 @@ locals {
   common  = { for k, p in data.aws_ssm_parameter.common : k => p.insecure_value }
 
   secrets_path = "arn:aws:ssm:${data.aws_region.this.name}:${data.aws_caller_identity.this.account_id}:parameter/mdg/${var.service}/${var.env}"
+
+  # where ECS finds each value
+  secrets = { for s in var.secrets : s => var.secrets_arn == null ? "${local.secrets_path}/${s}" : "${var.secrets_arn}:${s}::" }
 }
 
 # ------------------------------------------------------------------------------
@@ -66,13 +69,29 @@ resource "aws_iam_role_policy" "secrets" {
 
   name = "read-secrets"
   role = aws_iam_role.execution.name
-  policy = jsonencode({
+  policy = var.secrets_arn == null ? jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
       Action   = "ssm:GetParameters"
       Resource = [for s in var.secrets : "${local.secrets_path}/${s}"]
     }]
+    }) : jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "secretsmanager:GetSecretValue"
+        Resource = var.secrets_arn
+      },
+      {
+        # Only for this secret. The policy of the key also limits who may use it
+        Effect    = "Allow"
+        Action    = "kms:Decrypt"
+        Resource  = "arn:aws:kms:${try(split(":", var.secrets_arn)[3], "")}:${try(split(":", var.secrets_arn)[4], "")}:key/*"
+        Condition = { StringEquals = { "kms:EncryptionContext:SecretARN" = var.secrets_arn } }
+      },
+    ]
   })
 }
 
@@ -161,7 +180,7 @@ resource "aws_ecs_task_definition" "this" {
     essential    = true
     portMappings = var.port == null ? [] : [{ containerPort = var.port, hostPort = var.port, protocol = "tcp" }]
     environment  = [for k, v in var.environment : { name = k, value = v }]
-    secrets      = [for s in var.secrets : { name = s, valueFrom = "${local.secrets_path}/${s}" }]
+    secrets      = [for s in var.secrets : { name = s, valueFrom = local.secrets[s] }]
 
     healthCheck = var.container_health_check == null ? null : {
       command     = ["CMD-SHELL", var.container_health_check]
