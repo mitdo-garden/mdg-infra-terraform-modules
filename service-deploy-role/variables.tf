@@ -24,3 +24,9 @@ variable "env" {
   type        = string
   description = "dev or prd"
 }
+
+variable "secrets_account" {
+  type        = string
+  description = "ID of the AWS account where the values of the service secrets are kept"
+  default     = "515048575106"
+}
