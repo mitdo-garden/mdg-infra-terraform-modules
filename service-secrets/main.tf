@@ -34,6 +34,7 @@ resource "aws_ssm_parameter" "this" {
 }
 
 # The parameter's version when a value was asked for. Any later version is the pasted value.
+# While the number is still 1, a parameter that already has a value is not asked for again.
 resource "terraform_data" "asked_at" {
   for_each = var.secrets
 
@@ -54,7 +55,7 @@ resource "terraform_data" "wait" {
 
     environment = {
       SECRETS_PATH = local.path
-      SECRETS      = join(" ", [for name in sort(keys(var.secrets)) : "${name}:${terraform_data.asked_at[name].output}"])
+      SECRETS      = join(" ", [for name in sort(keys(var.secrets)) : "${name}:${terraform_data.asked_at[name].output}:${var.secrets[name]}"])
       WAIT_MINUTES = var.wait_minutes
     }
   }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Waits until every secret has a newer version than the one in SECRETS (name:version ...).
-# Uses only names and version numbers, never prints a value.
+# Waits until every secret in SECRETS (name:version:number ...) has a newer version than that one.
+# With number 1 any value will do, except the placeholder. Never prints a value.
 # Input: SECRETS_PATH SECRETS WAIT_MINUTES AWS_REGION, and AWS credentials.
 set -euo pipefail
 
@@ -13,9 +13,13 @@ while true; do
     --query 'Parameters[].[Name,Version]' --output text)"
   missing=""
   for secret in $SECRETS; do
-    name="${secret%%:*}" asked_at="${secret##*:}"
+    IFS=: read -r name asked_at number <<<"$secret"
     version="$(awk -v n="$SECRETS_PATH/$name" '$1 == n { print $2 }' <<<"$versions")"
-    [ "${version:-0}" -gt "$asked_at" ] || missing+=" $name"
+    [ "${version:-0}" -gt "$asked_at" ] && continue
+    # the AWS CLI compares the value itself and returns only true or false
+    if [ "$number" = 1 ] && [ "$(aws ssm get-parameter --region "$region" --name "$SECRETS_PATH/$name" --with-decryption \
+      --query "Parameter.Value != 'not-set'" --output text)" = True ]; then continue; fi
+    missing+=" $name"
   done
   [ -n "$missing" ] || { echo "All secrets in $SECRETS_PATH have a value."; exit 0; }
 
