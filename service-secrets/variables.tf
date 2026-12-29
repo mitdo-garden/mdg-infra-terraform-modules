@@ -5,7 +5,7 @@ variable "name" {
 
 variable "secrets" {
   type        = map(number)
-  description = "Secret names, the same as under \"secrets\" in service.yaml, each with a number. Raise it to copy the value again."
+  description = "Secret names, the same as under \"secrets\" in service.yaml, each with a number. Raise it to be asked for a new value."
 
   validation {
     condition     = length(var.secrets) > 0 && alltrue([for s in keys(var.secrets) : can(regex("^[A-Za-z_][A-Za-z0-9_]*$", s))])
@@ -13,25 +13,9 @@ variable "secrets" {
   }
 }
 
-variable "source_account" {
-  type        = string
-  description = "ID of the AWS account where the values are kept"
-
-  validation {
-    condition     = can(regex("^[0-9]{12}$", var.source_account))
-    error_message = "source_account must be an AWS account ID of 12 digits, in quotes."
-  }
-}
-
-variable "source_region" {
-  type        = string
-  description = "Region where the values are kept"
-  default     = "eu-central-1"
-}
-
 variable "wait_minutes" {
   type        = number
-  description = "How long the apply waits for the values of new secrets. The pipeline's AWS login lasts 60 minutes, so stay well below."
+  description = "How long the apply waits for the values. The pipeline's AWS login lasts 60 minutes, so stay well below."
   default     = 30
 
   validation {

@@ -81,14 +81,6 @@ module "role" {
         ]
       },
 
-      # Where service-secrets copies them from. mdg-infra-core creates this role
-      {
-        Sid      = "ReadSourceSecrets"
-        Effect   = "Allow"
-        Action   = "sts:AssumeRole"
-        Resource = "arn:aws:iam::${var.secrets_account}:role/${local.name}-secrets-read"
-      },
-
       # The platform creates the task role; the pipeline only changes its permissions
       {
         Sid    = "ReadOwnRoles"
